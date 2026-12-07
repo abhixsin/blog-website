@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inkwell — Developer &amp; Design Journal</title>
+  <meta name="description" content="A polished editorial blog with safe Markdown rendering, live split editor, bookmarks, and local persistence." />
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS via Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Newsreader"', 'Georgia', 'Cambria', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            paper: {
+              50: '#faf9f6',
+              100: '#f4f1ea',
+              200: '#e7e2d8',
+            },
+            ink: {
+              900: '#171717',
+              950: '#0b0e14',
+            },
+            accent: {
+              500: '#d9532f',
+              600: '#c2410c',
+              400: '#fb923c',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Prevent theme flash on initial load -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('inkwell_theme_v1');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (!saved && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Custom editorial typography & component styles (strictly relative path) -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen bg-paper-50 text-stone-900 font-sans antialiased transition-colors duration-200 dark:bg-ink-950 dark:text-stone-100 flex flex-col">
+
+  <!-- Top Editorial Header -->
+  <header class="sticky top-0 z-30 border-b border-stone-200/80 bg-paper-50/85 backdrop-blur-md dark:border-stone-800/80 dark:bg-ink-950/85">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="flex h-16 items-center justify-between gap-3">
+
+        <!-- Brand -->
+        <button
+          type="button"
+          id="brandResetBtn"
+          class="group flex items-center gap-2.5 text-left focus:outline-none"
+          title="Show all articles"
+        >
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-stone-900 text-paper-50 shadow-sm transition-transform group-hover:-rotate-3 dark:bg-amber-500/15 dark:text-amber-400 dark:ring-1 dark:ring-amber-500/30">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 19l7-7 3 3-7 7-3-3z" />
+              <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+              <path d="M2 2l7.586 7.586" />
+              <circle cx="11" cy="11" r="2" />
+            </svg>
+          </span>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-serif text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">Inkwell</span>
+              <span class="hidden sm:inline-block rounded-full border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-stone-500 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">Markdown</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- Search Input (Desktop) -->
+        <div class="hidden md:flex flex-1 max-w-md mx-4">
+          <div class="relative w-full">
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search articles, tags, or authors..."
+              aria-label="Search articles"
+              class="w-full rounded-xl border border-stone-200 bg-white/90 py-2 pl-9 pr-14 text-sm text-stone-900 placeholder:text-stone-400 focus:border-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-600/15 dark:border-stone-800 dark:bg-stone-900/80 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-amber-500 dark:focus:ring-amber-500/15"
+            />
+            <button
+              type="button"
+              id="clearSearchBtn"
+              class="hidden absolute right-9 top-1/2 -translate-y-1/2 rounded p-0.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
+              aria-label="Clear search"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+            <kbd class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-[10px] text-stone-400 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-500">/</kbd>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2">
+          <!-- Bookmarks Filter -->
+          <button
+            type="button"
+            id="bookmarksFilterBtn"
+            aria-pressed="false"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-stone-700 shadow-sm transition hover:border-stone-300 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-stone-700 dark:hover:bg-stone-800"
+            title="Filter bookmarked articles"
+          >
+            <svg id="bookmarksFilterIcon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+            </svg>
+            <span class="hidden sm:inline">Saved</span>
+            <span id="bookmarksCountBadge" class="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-stone-100 px-1.5 py-0.5 text-[11px] font-semibold text-stone-700 dark:bg-stone-800 dark:text-stone-300">0</span>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button
+            type="button"
+            id="themeToggleBtn"
+            aria-label="Toggle dark mode"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 shadow-sm transition hover:border-stone-300 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-stone-700 dark:hover:bg-stone-800"
+            title="Toggle light/dark theme"
+          >
+            <!-- Sun (shown in dark mode) -->
+            <svg class="hidden h-4 w-4 dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <!-- Moon (shown in light mode) -->
+            <svg class="block h-4 w-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+
+          <!-- Write Post CTA -->
+          <button
+            type="button"
+            id="writePostBtn"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm transition hover:bg-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-600/30 dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Write Post</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Search Bar -->
+      <div class="pb-3 md:hidden">
+        <div class="relative w-full">
+          <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="search"
+            id="searchInputMobile"
+            placeholder="Search articles, tags, or authors..."
+            aria-label="Search articles"
+            class="w-full rounded-xl border border-stone-200 bg-white py-2 pl-9 pr-3 text-sm text-stone-900 placeholder:text-stone-400 focus:border-accent-600 focus:outline-none dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100"
+          />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Editorial Intro & Tag Filter Bar -->
+  <section class="border-b border-stone-200/70 bg-white/50 dark:border-stone-800/70 dark:bg-stone-900/25">
+    <div class="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-9">
+      <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <div class="max-w-2xl">
+          <p class="mb-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-accent-600 dark:text-amber-400">
+            <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+            Engineering &amp; Interface Notes
+          </p>
+          <h1 class="font-serif text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl dark:text-stone-50">
+            Essays on software craft, calm interfaces, and web architecture.
+          </h1>
+        </div>
+
+        <!-- Feed Stats & Inline Reset Control -->
+        <div class="flex flex-wrap items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
+          <span id="feedStatsText" class="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 font-medium dark:border-stone-800 dark:bg-stone-900">5 articles</span>
+          <div id="resetControlGroup" class="relative flex items-center">
+            <button
+              type="button"
+              id="resetTriggerBtn"
+              class="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 font-medium text-stone-600 transition hover:border-stone-300 hover:text-stone-900 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400 dark:hover:border-stone-700 dark:hover:text-stone-200"
+            >
+              Reset Sample Posts
+            </button>
+            <div id="resetConfirmBar" class="hidden items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/60 dark:text-amber-200">
+              <span class="font-medium">Restore defaults?</span>
+              <button type="button" id="confirmResetBtn" class="rounded bg-amber-600 px-2 py-0.5 font-semibold text-white hover:bg-amber-700">Yes</button>
+              <button type="button" id="cancelResetBtn" class="rounded px-1.5 py-0.5 font-medium hover:bg-amber-200/60 dark:hover:bg-amber-900">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tag Filter Pills -->
+      <div id="tagFilterBar" class="mt-6 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" role="tablist" aria-label="Filter articles by tag">
+        <!-- Populated dynamically by app.js -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Articles Feed -->
+  <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+    <!-- Active Filter Status Banner (shown when searching or viewing bookmarks) -->
+    <div id="activeFilterBanner" class="mb-6 hidden flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm dark:border-stone-800 dark:bg-stone-900/70">
+      <div id="activeFilterSummary" class="text-stone-600 dark:text-stone-300"></div>
+      <button type="button" id="resetFiltersBtn" class="text-xs font-semibold text-accent-600 hover:underline dark:text-amber-400">
+        Clear all filters
+      </button>
+    </div>
+
+    <!-- Featured Lead Post Container -->
+    <section id="featuredContainer" class="mb-8"></section>
+
+    <!-- Articles Grid -->
+    <section id="articlesGrid" class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" aria-live="polite"></section>
+
+    <!-- Empty State -->
+    <section id="emptyState" class="hidden rounded-2xl border border-dashed border-stone-300 bg-white/70 px-6 py-16 text-center dark:border-stone-800 dark:bg-stone-900/40">
+      <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="9" y1="15" x2="15" y2="15" />
+        </svg>
+      </div>
+      <h2 id="emptyStateTitle" class="font-serif text-2xl font-semibold text-stone-900 dark:text-stone-100">No matching articles</h2>
+      <p id="emptyStateDesc" class="mx-auto mt-2 max-w-md text-sm text-stone-500 dark:text-stone-400">
+        Try adjusting your search query, clearing tag filters, or writing a new Markdown article.
+      </p>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <button type="button" id="emptyClearFiltersBtn" class="rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200">
+          Show All Articles
+        </button>
+        <button type="button" id="emptyWritePostBtn" class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-600 dark:bg-amber-500 dark:text-stone-950">
+          Write New Post
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Editorial Footer -->
+  <footer class="border-t border-stone-200/80 bg-white/60 py-7 dark:border-stone-800/80 dark:bg-stone-950/60">
+    <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 text-xs text-stone-500 sm:flex-row sm:items-center sm:px-6 dark:text-stone-400">
+      <div class="flex items-center gap-2">
+        <span class="font-serif text-sm font-semibold text-stone-800 dark:text-stone-200">Inkwell</span>
+        <span>&middot;</span>
+        <span>Built with HTML, Tailwind CSS &amp; Vanilla JavaScript</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="hidden sm:inline">Shortcuts: <kbd class="rounded border border-stone-200 px-1 py-0.5 font-mono text-[10px] dark:border-stone-700">/</kbd> Search &middot; <kbd class="rounded border border-stone-200 px-1 py-0.5 font-mono text-[10px] dark:border-stone-700">Esc</kbd> Close modal</span>
+        <span class="text-stone-400 dark:text-stone-500">Stored locally in your browser</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Article Reader Modal -->
+  <div
+    id="readerModal"
+    class="fixed inset-0 z-50 hidden overflow-y-auto bg-stone-950/60 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="readerTitle"
+  >
+    <!-- Top Reading Progress Bar -->
+    <div class="fixed left-0 top-0 z-50 h-1 w-full bg-transparent">
+      <div id="readingProgressBar" class="h-full w-0 bg-accent-600 transition-[width] duration-75 dark:bg-amber-400"></div>
+    </div>
+
+    <div class="mx-auto min-h-full max-w-4xl px-3 py-4 sm:px-6 sm:py-8">
+      <div class="overflow-hidden rounded-2xl border border-stone-200 bg-paper-50 shadow-2xl dark:border-stone-800 dark:bg-ink-950">
+
+        <!-- Reader Sticky Toolbar -->
+        <div class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/90 bg-paper-50/95 px-4 py-3 backdrop-blur-md sm:px-6 dark:border-stone-800 dark:bg-ink-950/95">
+          <button
+            type="button"
+            id="closeReaderBtn"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            Back to Feed
+          </button>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Like Toggle -->
+            <button
+              type="button"
+              id="readerLikeBtn"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-rose-300 hover:text-rose-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-rose-500/40 dark:hover:text-rose-400"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+              </svg>
+              <span id="readerLikeCount">0</span>
+            </button>
+
+            <!-- Bookmark Toggle -->
+            <button
+              type="button"
+              id="readerBookmarkBtn"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-amber-300 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+              </svg>
+              <span id="readerBookmarkLabel">Save</span>
+            </button>
+
+            <!-- Edit -->
+            <button
+              type="button"
+              id="readerEditBtn"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+              Edit
+            </button>
+
+            <!-- Delete with Inline Confirmation -->
+            <button
+              type="button"
+              id="readerDeleteBtn"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:border-rose-200 hover:bg-rose-50 dark:border-stone-800 dark:bg-stone-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              Delete
+            </button>
+
+            <div id="readerDeleteConfirm" class="hidden items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs dark:border-rose-500/40 dark:bg-rose-950/60">
+              <span class="font-medium text-rose-800 dark:text-rose-200">Delete post?</span>
+              <button type="button" id="confirmDeletePostBtn" class="rounded-lg bg-rose-600 px-2.5 py-1 font-semibold text-white hover:bg-rose-700">Confirm</button>
+              <button type="button" id="cancelDeletePostBtn" class="rounded-lg px-2 py-1 font-medium text-rose-700 hover:bg-rose-200/50 dark:text-rose-300 dark:hover:bg-rose-900">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cover Artwork -->
+        <div id="readerCover" class="h-52 w-full sm:h-64"></div>
+
+        <!-- Reader Header & Body -->
+        <div class="px-5 py-7 sm:px-10 sm:py-10">
+          <div id="readerTags" class="mb-4 flex flex-wrap gap-2"></div>
+
+          <h1 id="readerTitle" class="font-serif text-3xl font-semibold leading-tight tracking-tight text-stone-900 sm:text-4xl dark:text-stone-50"></h1>
+
+          <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stone-200 pb-6 text-sm text-stone-600 dark:border-stone-800 dark:text-stone-400">
+            <div class="flex items-center gap-2.5">
+              <span id="readerAuthorAvatar" class="flex h-8 w-8 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white dark:bg-amber-500/20 dark:text-amber-300"></span>
+              <span id="readerAuthor" class="font-semibold text-stone-900 dark:text-stone-200"></span>
+            </div>
+            <span>&middot;</span>
+            <time id="readerDate"></time>
+            <span>&middot;</span>
+            <span id="readerReadTime" class="font-medium text-accent-600 dark:text-amber-400"></span>
+          </div>
+
+          <!-- Rendered Markdown Content -->
+          <article id="readerContent" class="prose-editorial mt-8"></article>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Markdown Editor Modal -->
+  <div
+    id="editorModal"
+    class="fixed inset-0 z-50 hidden overflow-y-auto bg-stone-950/65 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="editorModalTitle"
+  >
+    <div class="mx-auto flex min-h-full max-w-6xl items-center justify-center p-3 sm:p-6">
+      <form id="editorForm" class="flex w-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-paper-50 shadow-2xl dark:border-stone-800 dark:bg-ink-950">
+
+        <!-- Editor Top Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3 sm:px-6 dark:border-stone-800 dark:bg-stone-900/70">
+          <div class="flex items-center gap-3">
+            <h2 id="editorModalTitle" class="font-serif text-xl font-semibold text-stone-900 dark:text-stone-100">Write New Post</h2>
+            <span id="editorStatsBadge" class="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 font-mono text-[11px] text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300">
+              0 words &middot; 1 min read
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- View Mode Switcher -->
+            <div class="inline-flex rounded-xl border border-stone-200 bg-stone-100 p-0.5 text-xs font-semibold dark:border-stone-700 dark:bg-stone-800" role="group" aria-label="Editor view mode">
+              <button type="button" data-editor-mode="write" class="editor-mode-btn rounded-lg px-2.5 py-1 transition">Write</button>
+              <button type="button" data-editor-mode="split" class="editor-mode-btn rounded-lg px-2.5 py-1 transition">Split</button>
+              <button type="button" data-editor-mode="preview" class="editor-mode-btn rounded-lg px-2.5 py-1 transition">Preview</button>
+            </div>
+
+            <button
+              type="button"
+              id="closeEditorBtn"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-stone-200 text-stone-500 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+              aria-label="Close editor"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Post Metadata Inputs -->
+        <div class="grid grid-cols-1 gap-3 border-b border-stone-200 bg-paper-50 px-4 py-4 sm:grid-cols-12 sm:px-6 dark:border-stone-800 dark:bg-ink-950">
+          <div class="sm:col-span-6">
+            <label for="postTitleInput" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Title *</label>
+            <input
+              type="text"
+              id="postTitleInput"
+              placeholder="e.g., Designing Resilient UI Systems"
+              class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium text-stone-900 focus:border-accent-600 focus:outline-none dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100"
+            />
+          </div>
+
+          <div class="sm:col-span-3">
+            <label for="postAuthorInput" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Author</label>
+            <input
+              type="text"
+              id="postAuthorInput"
+              placeholder="Your name"
+              class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:border-accent-600 focus:outline-none dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100"
+            />
+          </div>
+
+          <div class="sm:col-span-3">
+            <label for="postTagsInput" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Tags (comma-separated)</label>
+            <input
+              type="text"
+              id="postTagsInput"
+              placeholder="JavaScript, Design, CSS"
+              class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:border-accent-600 focus:outline-none dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100"
+            />
+          </div>
+
+          <div class="sm:col-span-7">
+            <label for="postExcerptInput" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Excerpt (optional — auto-generated if blank)</label>
+            <input
+              type="text"
+              id="postExcerptInput"
+              placeholder="A concise one-sentence hook for the article card..."
+              class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:border-accent-600 focus:outline-none dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100"
+            />
+          </div>
+
+          <div class="sm:col-span-5">
+            <span class="mb-1 block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Cover Artwork</span>
+            <div id="coverPresetPicker" class="flex flex-wrap items-center gap-2 pt-0.5">
+              <!-- Populated by app.js -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Markdown Toolbar -->
+        <div id="markdownToolbar" class="flex flex-wrap items-center gap-1 border-b border-stone-200 bg-white/80 px-4 py-2 sm:px-6 dark:border-stone-800 dark:bg-stone-900/50">
+          <button type="button" data-md-action="h2" class="md-tool-btn" title="Heading 2">H2</button>
+          <button type="button" data-md-action="h3" class="md-tool-btn" title="Heading 3">H3</button>
+          <span class="mx-1 h-4 w-px bg-stone-200 dark:bg-stone-700"></span>
+          <button type="button" data-md-action="bold" class="md-tool-btn font-bold" title="Bold">B</button>
+          <button type="button" data-md-action="italic" class="md-tool-btn italic" title="Italic">I</button>
+          <button type="button" data-md-action="code" class="md-tool-btn font-mono" title="Inline Code">` `</button>
+          <button type="button" data-md-action="codeblock" class="md-tool-btn font-mono" title="Code Block">```</button>
+          <span class="mx-1 h-4 w-px bg-stone-200 dark:bg-stone-700"></span>
+          <button type="button" data-md-action="quote" class="md-tool-btn" title="Blockquote">&ldquo; &rdquo;</button>
+          <button type="button" data-md-action="ul" class="md-tool-btn" title="Bullet List">&bull; List</button>
+          <button type="button" data-md-action="ol" class="md-tool-btn" title="Numbered List">1. List</button>
+          <button type="button" data-md-action="link" class="md-tool-btn" title="Link">Link</button>
+          <button type="button" data-md-action="hr" class="md-tool-btn" title="Horizontal Rule">&mdash;</button>
+        </div>
+
+        <!-- Write / Preview Workspace -->
+        <div id="editorWorkspace" class="grid min-h-[380px] max-h-[54vh] grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-stone-200 dark:divide-stone-800">
+          <!-- Write Pane -->
+          <div id="editorWritePane" class="flex flex-col bg-white dark:bg-stone-950">
+            <label for="postContentInput" class="sr-only">Markdown content</label>
+            <textarea
+              id="postContentInput"
+              placeholder="Write your article in Markdown...
+
+## Start with a clear premise
+
+Use **bold**, *italic*, `inline code`, > blockquotes, lists, and fenced code blocks."
+              class="h-full min-h-[340px] w-full flex-1 resize-none bg-transparent p-4 font-mono text-sm leading-relaxed text-stone-800 placeholder:text-stone-400 focus:outline-none sm:p-6 dark:text-stone-200 dark:placeholder:text-stone-600"
+            ></textarea>
+          </div>
+
+          <!-- Preview Pane -->
+          <div id="editorPreviewPane" class="overflow-y-auto bg-paper-50 p-4 sm:p-6 dark:bg-ink-950">
+            <div class="mb-4 border-b border-stone-200 pb-3 dark:border-stone-800">
+              <p class="text-[11px] font-semibold uppercase tracking-widest text-stone-400">Live Preview</p>
+              <h3 id="previewTitleText" class="mt-1 font-serif text-2xl font-semibold text-stone-900 dark:text-stone-100">Untitled Article</h3>
+            </div>
+            <div id="editorPreviewContent" class="prose-editorial"></div>
+          </div>
+        </div>
+
+        <!-- Editor Footer -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-white px-4 py-3 sm:px-6 dark:border-stone-800 dark:bg-stone-900/70">
+          <p id="editorErrorMsg" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400"></p>
+          <p id="editorHintMsg" class="text-xs text-stone-500 dark:text-stone-400">Safe Markdown: HTML tags are automatically escaped.</p>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              id="cancelEditorBtn"
+              class="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs sm:text-sm font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              id="savePostBtn"
+              class="rounded-xl bg-stone-900 px-5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm transition hover:bg-accent-600 dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400"
+            >
+              Publish Article
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toastContainer" class="pointer-events-none fixed bottom-5 right-5 z-[60] flex flex-col gap-2" aria-live="polite"></div>
+
+  <!-- Application Script (strictly relative path) -->
+  <script src="app.js"></script>
+</body>
+</html>
